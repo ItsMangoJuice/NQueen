@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -18,7 +19,7 @@ void printQueens(const std::vector<std::size_t>& queenList)
                 std::cout << "= ";
             }
         }
-        std::cout << "\n";
+        std::cout << '\n';
     }
 }
 
@@ -26,10 +27,14 @@ bool isSafe(const std::vector<std::size_t>& queenList, const std::size_t current
 {
     for (std::size_t row{0}; row < currentRow; ++row)
     {
-        if (queenList[row] == queenList[currentRow] ||
-            row - queenList[row] == currentRow - queenList[currentRow] ||
-            row + queenList[row] == currentRow + queenList[currentRow])
+        const std::size_t rowDistance{currentRow - row};
+        const std::size_t colDistance{
+            queenList[currentRow] > queenList[row]
+                ? queenList[currentRow] - queenList[row]
+                : queenList[row] - queenList[currentRow]};
 
+        if (queenList[row] == queenList[currentRow] ||
+            rowDistance == colDistance)
         {
             return false;
         }
@@ -52,21 +57,32 @@ int main(int argc, char* argv[])
         return reportUsage();
     }
 
-    std::string input{argv[1]};
+    const std::string input{argv[1]};
     std::size_t temp{};
     std::size_t n{};
 
     try
     {
-        n = static_cast<std::size_t>(std::stoi(input, &temp));
+        const int parsedInput{std::stoi(input, &temp)};
         if (temp != input.size())
         {
             return reportUsage();
         }
+        if (parsedInput < 0)
+        {
+            std::cerr << "<N> can't be negative\n";
+            return 1;
+        }
+        n = static_cast<std::size_t>(parsedInput);
     }
     catch (const std::invalid_argument& e)
     {
         return reportUsage();
+    }
+    catch (const std::out_of_range& e)
+    {
+        std::cerr << "Input is out of range\n";
+        return 1;
     }
 
     std::vector<std::size_t> queenList;
@@ -93,6 +109,11 @@ int main(int argc, char* argv[])
             }
             else
             {
+                if (currentRow == 0)
+                {
+                    std::cout << "There are no solutions for: " << n << '\n';
+                    return 1;
+                }
                 queenList.pop_back();
                 --currentRow;
                 ++queenList[currentRow];
